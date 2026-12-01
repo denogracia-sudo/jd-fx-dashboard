@@ -60,19 +60,32 @@
       if(id==='context') addPage(id,title,sub,
         '<div class="panel"><div class="panel-head"><div><h3>Market News</h3><div class="sub">Recent headlines to add context to active setups.</div></div><button class="btn" id="newsReload">Refresh news</button></div><div id="newsFeed">'+empty('Loading market headlines…')+'</div></div><div class="notice">Economic calendar coverage depends on configured FRED data and is not a complete global calendar.</div><div class="panel"><div class="panel-head"><div><h3>Economic Releases</h3><div class="sub">Upcoming scheduled releases</div></div><button class="btn" id="calendarReload">Refresh calendar</button></div><div id="calendarFeed">'+empty('Loading releases…')+'</div></div>');
     });
-    const overview=document.getElementById('page-overview');
-    if(overview&&!document.getElementById('mpiPanel')){
+    const scanner=document.getElementById('page-scanner');
+    if(scanner&&!document.getElementById('mpiPanel')){
+      const chartPanel=scanner.querySelector('.panel');
+      const layout=document.createElement('div');
+      layout.className='mpi-chart-layout';
+      const style=document.createElement('style');
+      style.textContent='.mpi-chart-layout{display:grid;grid-template-columns:minmax(0,1fr) 286px;gap:12px;align-items:start;margin-bottom:13px}.mpi-chart-layout>.panel{margin:0;min-width:0}.mpi-chart-layout #mpiPanel{padding:12px}.mpi-chart-layout #mpiPanel .panel-head{display:block;margin-bottom:9px}.mpi-chart-layout #mpiPanel .panel-head .tag{display:inline-block;margin-top:7px;white-space:normal}.mpi-chart-layout #mpiPanel .live-toolbar{display:grid;grid-template-columns:1fr 1fr;gap:7px}.mpi-chart-layout #mpiPanel .live-toolbar label{display:block;min-width:0}.mpi-chart-layout #mpiPanel .live-toolbar .field{width:100%;padding:7px;font-size:12px}.mpi-chart-layout #mpiPanel #mpiRefresh{grid-column:1/-1;padding:7px}.mpi-chart-layout #mpiPanel .metrics{gap:6px}.mpi-chart-layout #mpiPanel .metric{padding:8px}.mpi-chart-layout #mpiPanel .metric .label{font-size:9px}.mpi-chart-layout #mpiPanel .metric .value{font-size:17px;margin-top:3px}.mpi-chart-layout #mpiPanel #mpiReadout .metrics:nth-of-type(2) .value{font-size:12px!important;overflow-wrap:anywhere}.mpi-chart-layout #mpiPanel #mpiReadout svg{height:82px!important}.mpi-chart-layout #mpiPanel #mpiMethod{font-size:9px;line-height:1.4;margin:8px 0 0}.mpi-chart-layout #mpiPanel #mpiReadout .live-meta{font-size:10px}.mpi-chart-layout #mpiPanel #mpiReadout .live-empty{padding:10px;font-size:10px}@media(max-width:950px){.mpi-chart-layout{grid-template-columns:1fr}.mpi-chart-layout #mpiPanel{order:2}}';
+      document.head.appendChild(style);
       const mpi=document.createElement('div');
-      mpi.id='mpiPanel';mpi.className='panel';mpi.style.marginTop='14px';
-      mpi.innerHTML='<div class="panel-head"><div><h3>Market Pressure Indicator (MPI)</h3><div class="sub">Estimated buyer vs seller pressure from completed candles</div></div><span class="tag" id="mpiStatus">Waiting for sign-in</span></div><div class="live-toolbar"><label class="sub">Instrument <select id="mpiSymbol" class="field"><option value="EURUSD">EUR/USD</option><option value="GBPUSD">GBP/USD</option><option value="USDJPY">USD/JPY</option><option value="USDCAD">USD/CAD</option><option value="BTCUSD">BTC/USD</option><option value="XAUUSD">XAU/USD</option></select></label><label class="sub">Timeframe <select id="mpiTimeframe" class="field"><option value="15m">15m</option><option value="30m">30m</option><option value="1h" selected>1h</option><option value="4h">4h</option></select></label><button class="btn" id="mpiRefresh">↻ Refresh</button></div><div id="mpiReadout">'+empty('Sign in to load a verified pressure reading.')+'</div><p class="sub" id="mpiMethod">Candle-derived estimate only. It is not actual buyer/seller volume, aggressor delta, order-book depth or institutional flow. MPI is context, not a trade signal.</p>';
-      const notice=overview.querySelector('.notice');
-      if(notice)notice.insertAdjacentElement('afterend',mpi);else overview.insertBefore(mpi,overview.firstChild);
+      mpi.id='mpiPanel';mpi.className='panel';
+      mpi.innerHTML='<div class="panel-head"><div><h3>Market Pressure</h3><div class="sub">Buyer vs seller estimate</div></div><span class="tag" id="mpiStatus">Waiting for sign-in</span></div><div class="live-toolbar"><label class="sub">Instrument <select id="mpiSymbol" class="field"><option value="EURUSD">EUR/USD</option><option value="GBPUSD">GBP/USD</option><option value="USDJPY">USD/JPY</option><option value="USDCAD">USD/CAD</option><option value="BTCUSD">BTC/USD</option><option value="XAUUSD">XAU/USD</option></select></label><label class="sub">Timeframe <select id="mpiTimeframe" class="field"><option value="15m">15m</option><option value="30m">30m</option><option value="1h" selected>1h</option><option value="4h">4h</option></select></label><button class="btn" id="mpiRefresh">↻ Refresh</button></div><div id="mpiReadout">'+empty('Sign in to load a verified pressure reading.')+'</div><p class="sub" id="mpiMethod">Candle-derived estimate only. Not actual order flow or a trade signal.</p>';
+      if(chartPanel){
+        const parent=chartPanel.parentElement;
+        parent.insertBefore(layout,chartPanel);
+        layout.appendChild(chartPanel);
+        layout.appendChild(mpi);
+      }else{
+        layout.appendChild(mpi);
+        scanner.appendChild(layout);
+      }
       $('mpiRefresh').addEventListener('click',loadMarketPressure);
       $('mpiSymbol').addEventListener('change',loadMarketPressure);
       $('mpiTimeframe').addEventListener('change',loadMarketPressure);
       let authWaits=0;
       const authPoll=setInterval(()=>{authWaits++;if(window.jdFxSession?.access_token){clearInterval(authPoll);loadMarketPressure();}else if(authWaits>=120)clearInterval(authPoll);},1000);
-      setInterval(()=>{if(document.visibilityState==='visible'&&document.getElementById('page-overview')?.classList.contains('active'))loadMarketPressure();},60000);
+      setInterval(()=>{if(document.visibilityState==='visible'&&document.getElementById('page-scanner')?.classList.contains('active'))loadMarketPressure();},60000);
     }
     const sideNote=sidebar.querySelector('.side-note');
     if(sideNote) sideNote.innerHTML='<b style="color:var(--gold)">Research mode</b><br>Manual decision support only. No broker execution or automated orders.';
