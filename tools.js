@@ -60,6 +60,20 @@
       if(id==='context') addPage(id,title,sub,
         '<div class="panel"><div class="panel-head"><div><h3>Market News</h3><div class="sub">Recent headlines to add context to active setups.</div></div><button class="btn" id="newsReload">Refresh news</button></div><div id="newsFeed">'+empty('Loading market headlines…')+'</div></div><div class="notice">Economic calendar coverage depends on configured FRED data and is not a complete global calendar.</div><div class="panel"><div class="panel-head"><div><h3>Economic Releases</h3><div class="sub">Upcoming scheduled releases</div></div><button class="btn" id="calendarReload">Refresh calendar</button></div><div id="calendarFeed">'+empty('Loading releases…')+'</div></div>');
     });
+    const overview=document.getElementById('page-overview');
+    if(overview&&!document.getElementById('mpiPanel')){
+      const mpi=document.createElement('div');
+      mpi.id='mpiPanel';mpi.className='panel';mpi.style.marginTop='14px';
+      mpi.innerHTML='<div class="panel-head"><div><h3>Market Pressure Indicator (MPI)</h3><div class="sub">Estimated buyer vs seller pressure from completed candles</div></div><span class="tag" id="mpiStatus">Waiting for sign-in</span></div><div class="live-toolbar"><label class="sub">Instrument <select id="mpiSymbol" class="field"><option value="EURUSD">EUR/USD</option><option value="GBPUSD">GBP/USD</option><option value="USDJPY">USD/JPY</option><option value="USDCAD">USD/CAD</option><option value="BTCUSD">BTC/USD</option><option value="XAUUSD">XAU/USD</option></select></label><label class="sub">Timeframe <select id="mpiTimeframe" class="field"><option value="15m">15m</option><option value="30m">30m</option><option value="1h" selected>1h</option><option value="4h">4h</option></select></label><button class="btn" id="mpiRefresh">↻ Refresh</button></div><div id="mpiReadout">'+empty('Sign in to load a verified pressure reading.')+'</div><p class="sub" id="mpiMethod">Candle-derived estimate only. It is not actual buyer/seller volume, aggressor delta, order-book depth or institutional flow. MPI is context, not a trade signal.</p>';
+      const notice=overview.querySelector('.notice');
+      if(notice)notice.insertAdjacentElement('afterend',mpi);else overview.insertBefore(mpi,overview.firstChild);
+      $('mpiRefresh').addEventListener('click',loadMarketPressure);
+      $('mpiSymbol').addEventListener('change',loadMarketPressure);
+      $('mpiTimeframe').addEventListener('change',loadMarketPressure);
+      let authWaits=0;
+      const authPoll=setInterval(()=>{authWaits++;if(window.jdFxSession?.access_token){clearInterval(authPoll);loadMarketPressure();}else if(authWaits>=120)clearInterval(authPoll);},1000);
+      setInterval(()=>{if(document.visibilityState==='visible'&&document.getElementById('page-overview')?.classList.contains('active'))loadMarketPressure();},60000);
+    }
     const sideNote=sidebar.querySelector('.side-note');
     if(sideNote) sideNote.innerHTML='<b style="color:var(--gold)">Research mode</b><br>Manual decision support only. No broker execution or automated orders.';
     $('algoRun').onclick=scanAlgo; $('swingRun').onclick=scanSwing;
@@ -97,6 +111,59 @@
       }catch(error){failed++;}
     }
     return {qualified:qualified.length,created,skipped,failed};
+  }
+  function pressureLabel(value){
+    return ({
+      buyers_dominant:'Buyers dominant',
+      sellers_dominant:'Sellers dominant',
+      balanced:'Balanced',
+      buy_pressure_strengthening:'Buy pressure strengthening',
+      sell_pressure_strengthening:'Sell pressure strengthening',
+      pressure_stable:'Pressure stable',
+      pressure_shifting:'Pressure shifting'
+    })[value]||String(value||'Unavailable').replaceAll('_',' ');
+  }
+  function pressureTrend(series){
+    const values=(series||[]).map(x=>Number(x.buy_pressure_pct)).filter(Number.isFinite);
+    if(values.length<2)return '<div class="live-empty">Trend unavailable until enough fresh candles are returned.</div>';
+    const points=values.map((v,i)=>{
+      const x=10+i*(580/(values.length-1));
+      const y=150-Math.max(0,Math.min(100,v))*1.3;
+      return x.toFixed(1)+','+y.toFixed(1);
+    }).join(' ');
+    return '<svg viewBox="0 0 600 170" role="img" aria-label="Recent estimated buy pressure trend" style="width:100%;height:150px;display:block"><path d="M10 20H590 M10 85H590 M10 150H590" stroke="currentColor" opacity=".13" fill="none"/><path d="M10 85H590" stroke="currentColor" opacity=".35" stroke-dasharray="4 5" fill="none"/><polyline points="'+points+'" fill="none" stroke="#62c7a6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  }
+  async function loadMarketPressure(){
+    const status=$('mpiStatus'),button=$('mpiRefresh');
+    if(!status||!$('mpiSymbol')||!$('mpiTimeframe'))return;
+    if(!window.jdFxSession?.access_token){status.textContent='Sign in to load protected market data';return;}
+    const symbol=$('mpiSymbol').value,interval=$('mpiTimeframe').value;
+    if(button){button.disabled=true;button.textContent='Refreshing…';}
+    status.textContent='Checking fresh completed candles…';
+    try{
+      const d=await call('/market/pressure?symbol='+encodeURIComponent(symbol)+'&interval='+encodeURIComponent(interval)+'&lookback=20',45000);
+      if(d.status!=='ok'){
+        $('mpiReadout').innerHTML=empty(d.message||d.reason||('MPI unavailable: '+(d.status||'no verified reading')));
+        $('mpiStatus').textContent=d.status==='stale_data'?'Stale feed · reading withheld':'No verified reading';
+        return;
+      }
+      const buy=Math.max(0,Math.min(100,Number(d.buy_pressure_pct)||0));
+      const sell=Math.max(0,Math.min(100,Number(d.sell_pressure_pct)||0));
+      $('mpiReadout').innerHTML=
+        '<div class="metrics" style="grid-template-columns:repeat(2,minmax(0,1fr));margin:12px 0"><div class="metric"><div class="label">Buyer pressure</div><div class="value">'+fmt(buy,1)+'%</div></div><div class="metric"><div class="label">Seller pressure</div><div class="value">'+fmt(sell,1)+'%</div></div></div>'+
+        '<div class="live-meta"><span>Buyer / seller balance</span><b>'+fmt(buy,1)+'% / '+fmt(sell,1)+'%</b></div>'+
+        '<div style="height:12px;background:var(--panel2);border-radius:99px;overflow:hidden;display:flex;margin:8px 0 16px"><div style="width:'+buy+'%;background:#62c7a6"></div><div style="width:'+sell+'%;background:#f08b91"></div></div>'+
+        '<div class="metrics" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:12px 0"><div class="metric"><div class="label">Dominance</div><div class="value" style="font-size:15px">'+esc(pressureLabel(d.dominance))+'</div></div><div class="metric"><div class="label">Momentum</div><div class="value" style="font-size:15px">'+esc(pressureLabel(d.momentum))+'</div></div><div class="metric"><div class="label">Net pressure</div><div class="value">'+fmt(d.net_pressure,3)+'</div></div></div>'+
+        '<div class="sub" style="margin:8px 0">Recent pressure trend · buy-side estimate</div>'+pressureTrend(d.series)+
+        '<div class="sub">Last completed candle (UTC): '+esc(d.latest_candle_utc||'—')+' · '+esc(d.candles_used||0)+' candles · '+esc(d.weighting||'candle proxy')+'</div>';
+      $('mpiStatus').textContent='Fresh candle snapshot · '+symbol+' · '+interval;
+      $('mpiMethod').textContent='Estimate derived from candle close location and body direction. '+(d.methodology?.warning||'Not actual order flow.');
+    }catch(e){
+      $('mpiReadout').innerHTML=empty('Could not load MPI: '+(e.message||e));
+      $('mpiStatus').textContent='Reading unavailable';
+    }finally{
+      if(button){button.disabled=false;button.textContent='↻ Refresh';}
+    }
   }
   async function scanAlgo(){
     const el=$('algoResults'), btn=$('algoRun');
