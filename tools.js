@@ -189,7 +189,7 @@
         status.textContent=d.status==='stale_data'?'Stale feed · map withheld':'Map unavailable';
         return;
       }
-      const rows=(d.heatmap||[]).filter((x,i)=>i%2===0).slice().reverse();
+      const rows=(d.heatmap||[]).filter((x,i)=>i%2===0||i===Number(d.current_price_bucket)).slice().reverse();
       const maxActivity=Math.max(0.001,...rows.map(x=>Number(x.relative_activity)||0));
       const heat=rows.map((x)=> {
         const activity=Math.max(0,Math.min(1,(Number(x.relative_activity)||0)/maxActivity));
