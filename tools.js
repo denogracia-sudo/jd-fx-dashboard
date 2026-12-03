@@ -196,11 +196,14 @@
     const allRows=[],failures=[];
     const render=()=>{
       const cards=allRows.map(x=>{
-        const p=x.entry_plan||{},a=x.alert||{},side=a.side||'NO_TRADE',status=a.status||x.status||'—';
+        const p=x.entry_plan||{},a=x.alert||{},d=x.discovery||{},side=a.side||'NO_TRADE',status=a.status||x.status||'—';
         const tf=x.timeframe||'—';
         const cls=side==='BUY'?'buy':side==='SELL'?'sell':'watch';
+        const stage=d.stage||'UNAVAILABLE';
+        const stageReason=d.reason||'Discovery stage is not supplied by the connected API version.';
+        const evidence=(d.evidence||[]).map(v=>String(v).replaceAll('_',' ')).join(' · ');
         const levels=['reference_entry','stop_loss','take_profit_1'].map(k=>p[k]);
-        return '<article class="live-card" style="margin:12px 0"><div class="live-card-top"><strong>'+esc(x.symbol||x.instrument_id||'Instrument')+' · '+esc(tf)+'</strong><span class="signal '+cls+'">'+esc(side+' · '+String(status).replaceAll('_',' '))+'</span></div><div class="live-meta"><span>Confluence</span><b>'+fmt(x.confidence_score,1)+'</b></div><div class="live-meta"><span>Timeframe alignment</span><b>'+fmt(x.timeframe_agreement_pct,1)+'%</b></div><div class="live-meta"><span>Reference entry</span><b>'+fmt(levels[0],5)+'</b></div><div class="live-meta"><span>Stop loss</span><b>'+fmt(levels[1],5)+'</b></div><div class="live-meta"><span>TP1</span><b>'+fmt(levels[2],5)+'</b></div><p class="sub">'+esc(a.message||'Research candidate; check freshness and risk.')+'</p><p class="sub">Signal candle: '+esc(a.signal_candle_utc||'—')+'</p></article>';
+        return '<article class="live-card" style="margin:12px 0"><div class="live-card-top"><strong>'+esc(x.symbol||x.instrument_id||'Instrument')+' · '+esc(tf)+'</strong><span class="signal '+cls+'">'+esc(side+' · '+String(status).replaceAll('_',' '))+'</span></div><div class="live-meta"><span>Discovery stage</span><b>'+esc(stage.replaceAll('_',' '))+'</b></div><p class="sub">'+esc(stageReason)+'</p>'+(evidence?'<p class="sub">Evidence: '+esc(evidence)+'</p>':'')+'<div class="live-meta"><span>Confluence</span><b>'+fmt(x.confidence_score,1)+'</b></div><div class="live-meta"><span>Timeframe alignment</span><b>'+fmt(x.timeframe_agreement_pct,1)+'%</b></div><div class="live-meta"><span>Reference entry</span><b>'+fmt(levels[0],5)+'</b></div><div class="live-meta"><span>Stop loss</span><b>'+fmt(levels[1],5)+'</b></div><div class="live-meta"><span>TP1</span><b>'+fmt(levels[2],5)+'</b></div><p class="sub">'+esc(a.message||'Research candidate; check freshness and risk.')+'</p><p class="sub">Signal candle: '+esc(a.signal_candle_utc||'—')+'</p></article>';
       }).join('');
       const errorHtml=failures.length?'<div class="notice">Failed scans: '+failures.map(x=>esc(x.symbol)+' — '+esc(x.reason)).join(' · ')+'</div>':'';
       el.innerHTML='<div class="sub">Completed '+allRows.length+' result rows across '+symbols.length+' requested instruments. Results are displayed as they arrive.</div>'+cards+errorHtml+(allRows.length?'':'<div class="live-empty">No candidate rows returned yet. Failures and progress are shown above.</div>');
