@@ -155,14 +155,8 @@
     try{
       const d=await call('/market/pressure?symbol='+encodeURIComponent(symbol)+'&interval='+encodeURIComponent(interval)+'&lookback=20',45000);
       if(d.status!=='ok'){
-        const bias=buy-sell;
-      const direction=Math.abs(bias)<8?'BALANCED':bias>0?'BUYERS IN CONTROL':'SELLERS IN CONTROL';
-      const strength=Math.abs(bias)<8?'Low':Math.abs(bias)<22?'Moderate':'Strong';
-      $('mpiPressureReadout').innerHTML=
-        '<div class="mpi-primary"><div><div class="sub">MARKET CONTROL</div><div class="mpi-direction">'+esc(direction)+'</div></div><div class="mpi-strength">'+esc(strength)+' pressure</div></div>'+
-        '<div class="mpi-balance"><span>Buyers '+fmt(buy,0)+'%</span><div class="mpi-balance-track"><i style="width:'+buy+'%"></i></div><span>Sellers '+fmt(sell,0)+'%</span></div>'+
-        '<details class="mpi-details"><summary>View pressure details</summary><div class="metrics" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:10px 0"><div class="metric"><div class="label">Dominance</div><div class="value">'+esc(pressureLabel(d.dominance))+'</div></div><div class="metric"><div class="label">Momentum</div><div class="value">'+esc(pressureLabel(d.momentum))+'</div></div><div class="metric"><div class="label">Net pressure</div><div class="value">'+fmt(d.net_pressure,3)+'</div></div></div><div class="sub">Recent estimated buy-pressure trend</div>'+pressureTrend(d.series)+'<div class="sub">Last completed candle (UTC): '+esc(d.latest_candle_utc||'—')+' · '+esc(d.candles_used||0)+' candles · '+esc(d.weighting||'candle proxy')+'</div></details>';
-      $('mpiStatus').textContent=d.status==='stale_data'?'Stale feed · reading withheld':'No verified reading';
+        $('mpiPressureReadout').innerHTML=empty(d.message||d.reason||'A fresh, verified candle reading is not available.');
+        $('mpiStatus').textContent=d.status==='stale_data'?'Stale feed · reading withheld':'No verified reading';
         return;
       }
       const buy=Math.max(0,Math.min(100,Number(d.buy_pressure_pct)||0));
