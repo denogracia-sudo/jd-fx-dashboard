@@ -66,11 +66,11 @@
       const layout=document.createElement('div');
       layout.className='mpi-chart-layout';
       const style=document.createElement('style');
-      style.textContent='.mpi-chart-layout{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:12px;align-items:start;margin-bottom:13px}.mpi-chart-layout>.panel{margin:0;min-width:0}.mpi-chart-layout #mpiPanel{padding:12px}.mpi-chart-layout #mpiPanel .panel-head{display:block;margin-bottom:9px}.mpi-chart-layout #mpiPanel .panel-head .tag{display:inline-block;margin-top:7px;white-space:normal}.mpi-chart-layout #mpiPanel .live-toolbar{display:grid;grid-template-columns:1fr 1fr;gap:7px}.mpi-chart-layout #mpiPanel .live-toolbar label{display:block;min-width:0}.mpi-chart-layout #mpiPanel .live-toolbar .field{width:100%;padding:7px;font-size:12px}.mpi-chart-layout #mpiPanel #mpiRefresh{grid-column:1/-1;padding:7px}.mpi-chart-layout #mpiPanel .metrics{gap:6px}.mpi-chart-layout #mpiPanel .metric{padding:8px}.mpi-chart-layout #mpiPanel .metric .label{font-size:9px}.mpi-chart-layout #mpiPanel .metric .value{font-size:17px;margin-top:3px}.mpi-chart-layout #mpiPanel #mpiReadout .metrics:nth-of-type(2) .value{font-size:12px!important;overflow-wrap:anywhere}.mpi-chart-layout #mpiPanel #mpiReadout svg{height:82px!important}.mpi-chart-layout #mpiPanel #mpiMethod{font-size:9px;line-height:1.4;margin:8px 0 0}.mpi-chart-layout #mpiPanel #mpiReadout .live-meta{font-size:10px}.mpi-chart-layout #mpiPanel #mpiReadout .live-empty{padding:10px;font-size:10px}@media(max-width:950px){.mpi-chart-layout{grid-template-columns:1fr}.mpi-chart-layout #mpiPanel{order:2}}';
+      style.textContent='.mpi-chart-layout{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:12px;align-items:start;margin-bottom:13px}.mpi-chart-layout>.panel{margin:0;min-width:0}.mpi-chart-layout #mpiPanel{padding:12px}.mpi-chart-layout #mpiPanel .panel-head{display:block;margin-bottom:9px}.mpi-chart-layout #mpiPanel .panel-head .tag{display:inline-block;margin-top:7px;white-space:normal}.mpi-chart-layout #mpiPanel .live-toolbar{display:grid;grid-template-columns:1fr 1fr;gap:7px}.mpi-chart-layout #mpiPanel .live-toolbar label{display:block;min-width:0}.mpi-chart-layout #mpiPanel .live-toolbar .field{width:100%;padding:7px;font-size:12px}.mpi-chart-layout #mpiPanel #mpiRefresh{grid-column:1/-1;padding:7px}.mpi-chart-layout #mpiPanel .metrics{gap:6px}.mpi-chart-layout #mpiPanel .metric{padding:8px}.mpi-chart-layout #mpiPanel .metric .label{font-size:9px}.mpi-chart-layout #mpiPanel .metric .value{font-size:17px;margin-top:3px}.mpi-chart-layout #mpiPanel #mpiPressureReadout .metrics:nth-of-type(2) .value{font-size:12px!important;overflow-wrap:anywhere}.mpi-chart-layout #mpiPanel #mpiPressureReadout svg{height:82px!important}.mpi-chart-layout #mpiPanel #mpiMethod{font-size:9px;line-height:1.4;margin:8px 0 0}.mpi-chart-layout #mpiPanel #mpiPressureReadout .live-meta{font-size:10px}.mpi-chart-layout #mpiPanel #mpiPressureReadout .live-empty{padding:10px;font-size:10px}@media(max-width:950px){.mpi-chart-layout{grid-template-columns:1fr}.mpi-chart-layout #mpiPanel{order:2}}';
       document.head.appendChild(style);
       const mpi=document.createElement('div');
       mpi.id='mpiPanel';mpi.className='panel';
-      mpi.innerHTML='<div class="panel-head"><div><h3>Market Pressure</h3><div class="sub">Buyer vs seller estimate</div></div><span class="tag" id="mpiStatus">Waiting for sign-in</span></div><div class="live-toolbar"><label class="sub">Instrument <select id="mpiSymbol" class="field"><option value="EURUSD">EUR/USD</option><option value="GBPUSD">GBP/USD</option><option value="USDJPY">USD/JPY</option><option value="USDCAD">USD/CAD</option><option value="BTCUSD">BTC/USD</option><option value="XAUUSD">XAU/USD</option></select></label><label class="sub">Timeframe <select id="mpiTimeframe" class="field"><option value="15m">15m</option><option value="30m">30m</option><option value="1h" selected>1h</option><option value="4h">4h</option></select></label><button class="btn" id="mpiRefresh">↻ Refresh</button></div><div id="mpiReadout">'+empty('Sign in to load a verified pressure reading.')+'</div><p class="sub" id="mpiMethod">Candle-derived estimate only. Not actual order flow or a trade signal.</p>';
+      mpi.innerHTML='<div class="panel-head"><div><h3>Market Pressure &amp; Liquidity Map</h3><div class="sub">Pressure, estimated liquidity pools and candle-derived volume-at-price in one workspace</div></div><span class="tag" id="mpiStatus">Waiting for sign-in</span></div><div class="live-toolbar"><label class="sub">Instrument <select id="mpiSymbol" class="field"><option value="EURUSD">EUR/USD</option><option value="GBPUSD">GBP/USD</option><option value="USDJPY">USD/JPY</option><option value="USDCAD">USD/CAD</option><option value="BTCUSD">BTC/USD</option><option value="XAUUSD">XAU/USD</option></select></label><label class="sub">Timeframe <select id="mpiTimeframe" class="field"><option value="15m">15m</option><option value="30m">30m</option><option value="1h" selected>1h</option><option value="4h">4h</option></select></label><button class="btn" id="mpiRefresh">↻ Refresh MPI + liquidity</button></div><div id="mpiPressureReadout">'+empty('Sign in to load a verified pressure reading.')+'</div><p class="sub" id="mpiMethod">Candle-derived pressure estimate only. Not actual order flow or a trade signal.</p><div style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:13px">Liquidity heatmap &amp; estimated pools</b><span class="tag" id="liquidityStatus">Waiting for fresh data</span></div><div id="mpiLiquidityReadout">'+empty('Sign in to load the liquidity map.')+'</div><p class="sub" id="liquidityMethod">Candle-derived estimates, not a live order book or confirmed institutional flow.</p></div>';
       if(chartPanel){
         const parent=chartPanel.parentElement;
         parent.insertBefore(layout,chartPanel);
@@ -80,12 +80,12 @@
         layout.appendChild(mpi);
         scanner.appendChild(layout);
       }
-      $('mpiRefresh').addEventListener('click',loadMarketPressure);
-      $('mpiSymbol').addEventListener('change',loadMarketPressure);
-      $('mpiTimeframe').addEventListener('change',loadMarketPressure);
+      $('mpiRefresh').addEventListener('click',refreshMpiWorkspace);
+      $('mpiSymbol').addEventListener('change',refreshMpiWorkspace);
+      $('mpiTimeframe').addEventListener('change',refreshMpiWorkspace);
       let authWaits=0;
-      const authPoll=setInterval(()=>{authWaits++;if(window.jdFxSession?.access_token){clearInterval(authPoll);loadMarketPressure();}else if(authWaits>=120)clearInterval(authPoll);},1000);
-      setInterval(()=>{if(document.visibilityState==='visible'&&document.getElementById('page-scanner')?.classList.contains('active'))loadMarketPressure();},60000);
+      const authPoll=setInterval(()=>{authWaits++;if(window.jdFxSession?.access_token){clearInterval(authPoll);refreshMpiWorkspace();}else if(authWaits>=120)clearInterval(authPoll);},1000);
+      setInterval(()=>{if(document.visibilityState==='visible'&&document.getElementById('page-scanner')?.classList.contains('active'))refreshMpiWorkspace();},60000);
     }
     const sideNote=sidebar.querySelector('.side-note');
     if(sideNote) sideNote.innerHTML='<b style="color:var(--gold)">Research mode</b><br>Manual decision support only. No broker execution or automated orders.';
@@ -147,22 +147,21 @@
     return '<svg viewBox="0 0 600 170" role="img" aria-label="Recent estimated buy pressure trend" style="width:100%;height:150px;display:block"><path d="M10 20H590 M10 85H590 M10 150H590" stroke="currentColor" opacity=".13" fill="none"/><path d="M10 85H590" stroke="currentColor" opacity=".35" stroke-dasharray="4 5" fill="none"/><polyline points="'+points+'" fill="none" stroke="#62c7a6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   }
   async function loadMarketPressure(){
-    const status=$('mpiStatus'),button=$('mpiRefresh');
+    const status=$('mpiStatus');
     if(!status||!$('mpiSymbol')||!$('mpiTimeframe'))return;
     if(!window.jdFxSession?.access_token){status.textContent='Sign in to load protected market data';return;}
     const symbol=$('mpiSymbol').value,interval=$('mpiTimeframe').value;
-    if(button){button.disabled=true;button.textContent='Refreshing…';}
     status.textContent='Checking fresh completed candles…';
     try{
       const d=await call('/market/pressure?symbol='+encodeURIComponent(symbol)+'&interval='+encodeURIComponent(interval)+'&lookback=20',45000);
       if(d.status!=='ok'){
-        $('mpiReadout').innerHTML=empty(d.message||d.reason||('MPI unavailable: '+(d.status||'no verified reading')));
+        $('mpiPressureReadout').innerHTML=empty(d.message||d.reason||('MPI unavailable: '+(d.status||'no verified reading')));
         $('mpiStatus').textContent=d.status==='stale_data'?'Stale feed · reading withheld':'No verified reading';
         return;
       }
       const buy=Math.max(0,Math.min(100,Number(d.buy_pressure_pct)||0));
       const sell=Math.max(0,Math.min(100,Number(d.sell_pressure_pct)||0));
-      $('mpiReadout').innerHTML=
+      $('mpiPressureReadout').innerHTML=
         '<div class="metrics" style="grid-template-columns:repeat(2,minmax(0,1fr));margin:12px 0"><div class="metric"><div class="label">Buyer pressure</div><div class="value">'+fmt(buy,1)+'%</div></div><div class="metric"><div class="label">Seller pressure</div><div class="value">'+fmt(sell,1)+'%</div></div></div>'+
         '<div class="live-meta"><span>Buyer / seller balance</span><b>'+fmt(buy,1)+'% / '+fmt(sell,1)+'%</b></div>'+
         '<div style="height:12px;background:var(--panel2);border-radius:99px;overflow:hidden;display:flex;margin:8px 0 16px"><div style="width:'+buy+'%;background:#62c7a6"></div><div style="width:'+sell+'%;background:#f08b91"></div></div>'+
@@ -172,11 +171,57 @@
       $('mpiStatus').textContent='Fresh candle snapshot · '+symbol+' · '+interval;
       $('mpiMethod').textContent='Estimate derived from candle close location and body direction. '+(d.methodology?.warning||'Not actual order flow.');
     }catch(e){
-      $('mpiReadout').innerHTML=empty('Could not load MPI: '+(e.message||e));
+      $('mpiPressureReadout').innerHTML=empty('Could not load MPI: '+(e.message||e));
       $('mpiStatus').textContent='Reading unavailable';
     }finally{
-      if(button){button.disabled=false;button.textContent='↻ Refresh';}
     }
+  }
+  async function loadLiquidityHeatmap(){
+    const status=$('liquidityStatus'),el=$('mpiLiquidityReadout');
+    if(!status||!el||!$('mpiSymbol')||!$('mpiTimeframe'))return;
+    if(!window.jdFxSession?.access_token){status.textContent='Sign in required';return;}
+    const symbol=$('mpiSymbol').value,interval=$('mpiTimeframe').value;
+    status.textContent='Verifying completed candles…';
+    try{
+      const d=await call('/market/liquidity-heatmap?symbol='+encodeURIComponent(symbol)+'&interval='+encodeURIComponent(interval)+'&lookback=120&bins=28',45000);
+      if(d.status!=='ok'){
+        el.innerHTML=empty(d.message||d.reason||('Liquidity map unavailable: '+(d.status||'no verified data')));
+        status.textContent=d.status==='stale_data'?'Stale feed · map withheld':'Map unavailable';
+        return;
+      }
+      const rows=(d.heatmap||[]).filter((x,i)=>i%2===0||i===Number(d.current_price_bucket)).slice().reverse();
+      const maxActivity=Math.max(0.001,...rows.map(x=>Number(x.relative_activity)||0));
+      const heat=rows.map((x)=> {
+        const activity=Math.max(0,Math.min(1,(Number(x.relative_activity)||0)/maxActivity));
+        const isCurrent=Number.isInteger(Number(d.current_price_bucket))&&Number(d.current_price_bucket)===Number((d.heatmap||[]).findIndex(y=>y.price_mid===x.price_mid));
+        return '<div style="display:grid;grid-template-columns:86px minmax(0,1fr) 48px;gap:8px;align-items:center;margin:4px 0;font-size:10px"><span style="font-variant-numeric:tabular-nums;color:var(--muted)">'+fmt(x.price_mid,5)+'</span><div style="height:15px;border-radius:4px;background:linear-gradient(90deg,rgba(98,199,166,'+(0.12+activity*.78)+'),rgba(142,181,237,'+(activity*.35)+'));border:1px solid '+(isCurrent?'var(--gold)':'transparent')+'"></div><b style="text-align:right">'+fmt(activity*100,0)+'%</b></div>';
+      }).join('');
+      const pools=(d.liquidity_pools||[]).slice(0,4).map(x=>{
+        const buy=x.side==='BUY_SIDE',tone=buy?'#8eb5ed':'#f08b91';
+        return '<div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:9px;border:1px solid var(--line);border-radius:9px;margin:6px 0"><div><b style="color:'+tone+'">'+(buy?'BUY-SIDE POOL':'SELL-SIDE POOL')+'</b><div class="sub">'+fmt(x.price,5)+' · '+esc(x.touches)+' swing touches · '+esc(x.status||'')+'</div></div><div style="text-align:right"><b>'+fmt(x.strength,0)+'/100</b><div class="sub">'+fmt(x.distance_pct,2)+'% away</div></div></div>';
+      }).join('');
+      el.innerHTML='<div class="live-meta"><span>Current price</span><b>'+fmt(d.current_price,5)+'</b></div><div class="sub">Price ladder · brighter bands indicate higher relative candle activity (not exchange depth)</div><div style="display:grid;grid-template-columns:1fr;gap:8px;margin-top:10px"><div style="min-width:0"><div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-bottom:6px"><span>PRICE</span><span>RELATIVE ACTIVITY</span><span>LEVEL</span></div>'+heat+'</div><div style="min-width:0"><b style="font-size:12px">Nearby estimated liquidity pools</b>'+(pools||empty('No repeated swing levels found in this sample.'))+'</div></div><div class="sub" style="margin-top:12px">Last completed candle (UTC): '+esc(d.latest_candle_utc||'—')+' · '+esc(d.lookback_candles||0)+' candles · '+esc(d.data_source?.provider||'provider unavailable')+'</div>';
+      status.textContent='Fresh candle map · '+symbol+' · '+interval;
+      $('liquidityMethod').textContent=(d.volume_profile?.method||'Candle proxy')+'. '+(d.volume_profile?.warning||'')+' '+(d.methodology?.warning||'');
+    }catch(e){
+      el.innerHTML=empty('Could not load liquidity map: '+(e.message||e));
+      status.textContent='Map unavailable';
+    }finally{
+     }
+  }
+  async function refreshMpiWorkspace(){
+    const button=$('mpiRefresh');
+    if(!button)return;
+    if(!window.jdFxSession?.access_token){
+      $('mpiStatus').textContent='Sign in to load protected market data';
+      $('liquidityStatus').textContent='Sign in required';
+      return;
+    }
+    button.disabled=true;
+    button.textContent='Refreshing MPI + liquidity…';
+    await Promise.all([loadMarketPressure(),loadLiquidityHeatmap()]);
+    button.disabled=false;
+    button.textContent='↻ Refresh MPI + liquidity';
   }
   async function scanAlgo(){
     const el=$('algoResults'), btn=$('algoRun');
@@ -196,11 +241,14 @@
     const allRows=[],failures=[];
     const render=()=>{
       const cards=allRows.map(x=>{
-        const p=x.entry_plan||{},a=x.alert||{},side=a.side||'NO_TRADE',status=a.status||x.status||'—';
+        const p=x.entry_plan||{},a=x.alert||{},d=x.discovery||{},side=a.side||'NO_TRADE',status=a.status||x.status||'—';
         const tf=x.timeframe||'—';
         const cls=side==='BUY'?'buy':side==='SELL'?'sell':'watch';
+        const stage=d.stage||'UNAVAILABLE';
+        const stageReason=d.reason||'Discovery stage is not supplied by the connected API version.';
+        const evidence=(d.evidence||[]).map(v=>String(v).replaceAll('_',' ')).join(' · ');
         const levels=['reference_entry','stop_loss','take_profit_1'].map(k=>p[k]);
-        return '<article class="live-card" style="margin:12px 0"><div class="live-card-top"><strong>'+esc(x.symbol||x.instrument_id||'Instrument')+' · '+esc(tf)+'</strong><span class="signal '+cls+'">'+esc(side+' · '+String(status).replaceAll('_',' '))+'</span></div><div class="live-meta"><span>Confluence</span><b>'+fmt(x.confidence_score,1)+'</b></div><div class="live-meta"><span>Timeframe alignment</span><b>'+fmt(x.timeframe_agreement_pct,1)+'%</b></div><div class="live-meta"><span>Reference entry</span><b>'+fmt(levels[0],5)+'</b></div><div class="live-meta"><span>Stop loss</span><b>'+fmt(levels[1],5)+'</b></div><div class="live-meta"><span>TP1</span><b>'+fmt(levels[2],5)+'</b></div><p class="sub">'+esc(a.message||'Research candidate; check freshness and risk.')+'</p><p class="sub">Signal candle: '+esc(a.signal_candle_utc||'—')+'</p></article>';
+        return '<article class="live-card" style="margin:12px 0"><div class="live-card-top"><strong>'+esc(x.symbol||x.instrument_id||'Instrument')+' · '+esc(tf)+'</strong><span class="signal '+cls+'">'+esc(side+' · '+String(status).replaceAll('_',' '))+'</span></div><div class="live-meta"><span>Discovery stage</span><b>'+esc(stage.replaceAll('_',' '))+'</b></div><p class="sub">'+esc(stageReason)+'</p>'+(evidence?'<p class="sub">Evidence: '+esc(evidence)+'</p>':'')+'<div class="live-meta"><span>Confluence</span><b>'+fmt(x.confidence_score,1)+'</b></div><div class="live-meta"><span>Timeframe alignment</span><b>'+fmt(x.timeframe_agreement_pct,1)+'%</b></div><div class="live-meta"><span>Reference entry</span><b>'+fmt(levels[0],5)+'</b></div><div class="live-meta"><span>Stop loss</span><b>'+fmt(levels[1],5)+'</b></div><div class="live-meta"><span>TP1</span><b>'+fmt(levels[2],5)+'</b></div><p class="sub">'+esc(a.message||'Research candidate; check freshness and risk.')+'</p><p class="sub">Signal candle: '+esc(a.signal_candle_utc||'—')+'</p></article>';
       }).join('');
       const errorHtml=failures.length?'<div class="notice">Failed scans: '+failures.map(x=>esc(x.symbol)+' — '+esc(x.reason)).join(' · ')+'</div>':'';
       el.innerHTML='<div class="sub">Completed '+allRows.length+' result rows across '+symbols.length+' requested instruments. Results are displayed as they arrive.</div>'+cards+errorHtml+(allRows.length?'':'<div class="live-empty">No candidate rows returned yet. Failures and progress are shown above.</div>');
