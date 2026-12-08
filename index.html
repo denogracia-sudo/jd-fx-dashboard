@@ -204,12 +204,14 @@ function renderIntradayRadar(data,timeframes){
    const tfText=(timeframes||'30m,1h').split(',').map(key=>{const r=tf[key]||{};return key.toUpperCase()+' '+(r.direction||'—')+' · '+(r.status==='ok'?Number(r.directional_score||0).toFixed(0)+'/100':(r.status||'unavailable').replaceAll('_',' '))}).join(' | ');
    const pressureText=Object.entries(tf).map(([key,x])=>{const p=x.prebreakout_pressure||{};return p.ready&&p.bias!=='NEUTRAL'?key.toUpperCase()+' '+p.bias+' '+Number(p.score||0).toFixed(0)+'/100 · '+p.stage:null}).filter(Boolean).join(' | ')||'No directional pressure';
    const pressureLevels=Object.entries(tf).map(([key,x])=>{const p=x.prebreakout_pressure||{};return p.ready&&p.bias!=='NEUTRAL'&&p.breakout_trigger!=null?key.toUpperCase()+' trigger '+Number(p.breakout_trigger).toLocaleString(undefined,{maximumFractionDigits:5})+' · '+Number(p.distance_to_trigger_atr||0).toFixed(2)+' ATR away':null}).filter(Boolean).join(' · ');
+   const volumeText=Object.entries(tf).map(([key,x])=>{const p=x.prebreakout_pressure||{};return p.ready?key.toUpperCase()+' '+(p.volume_data_available===true?'volume dry-up '+Number(p.volume_dryup_score||0).toFixed(0)+'/10':'volume unavailable'):null}).filter(Boolean).join(' | ')||'Not supplied by market data';
    const providers=[...new Set(Object.values(tf).map(x=>[x.data_provider,x.vendor_symbol].filter(Boolean).join(' / ')).filter(Boolean))].join(', ');
    const proxyNotices=[...new Set(Object.values(tf).map(x=>x.proxy_notice).filter(Boolean))].join(' ');
    const message=a.message||d.reason||'Directional pressure is building; wait for a validated break and retest.';
    return '<article class="opportunity"><div class="row"><h4>'+escapeHtml(item.symbol)+' · '+escapeHtml(side)+'</h4><span class="signal '+(qualified?(side==='BUY'?'buy':'sell'):'watch')+'">'+escapeHtml(String(status).replaceAll('_',' '))+'</span></div>'+
    '<p>'+escapeHtml(message)+'</p>'+
    '<div class="live-meta"><span>Pre-breakout pressure</span><b>'+escapeHtml(pressureText)+'</b></div>'+
+   '<div class="live-meta"><span>Volume evidence</span><b>'+escapeHtml(volumeText)+'</b></div>'+
    (pressureLevels?'<div class="live-meta"><span>Range boundary</span><b>'+escapeHtml(pressureLevels)+'</b></div>':'')+
    '<div class="live-meta"><span>Confluence score</span><b>'+Number(item.confidence_score||0).toFixed(1)+'/100</b></div>'+
    '<div class="live-meta"><span>Timeframe alignment</span><b>'+Number(item.timeframes_aligned||0)+'/'+Number(item.timeframes_available||0)+'</b></div>'+
