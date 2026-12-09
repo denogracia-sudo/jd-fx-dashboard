@@ -53,7 +53,9 @@ jobs:
           try {
             const response = await page.goto('http://127.0.0.1:8765/index.html', { waitUntil: 'load' });
             if (!response?.ok()) throw new Error(`Dashboard returned HTTP ${response?.status() ?? 'no response'}`);
-            const nav = page.locator('[data-page="quality"]');
+            // This smoke test covers the dashboard UI, not authentication. Reveal the app shell in the isolated test browser without creating or impersonating a user session.
+            await page.locator('#appShell').evaluate(el => { el.style.display = 'block'; document.querySelector('#authScreen').style.display = 'none'; });
+            const nav = page.locator('#appShell [data-page="quality"]');
             if (await nav.count() !== 1) {
               const diagnostic = await page.locator('body').innerText().catch(() => 'body unavailable');
               throw new Error(`Quality Scorecard navigation item missing at ${page.url()}; title=${await page.title()}; body=${diagnostic.slice(0, 500)}`);
