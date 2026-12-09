@@ -23,7 +23,7 @@
   };
   const nav = [
     ['overview','Overview','◫'],['scanner','Live Charts','⌁'],['algo','Opportunity Radar','⌖'],
-    ['alerts','Opportunity Alerts','◷'],['backtest','Performance','▤'],['context','Market Context','▦'],
+    ['alerts','Opportunity Alerts','◷'],['backtest','Performance','▤'],['context','Market Context','▦'],['quality','Quality Scorecard','✓'],
     ['settings','Settings','⚙']
   ];
   const pages = [
