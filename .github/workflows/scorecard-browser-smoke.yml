@@ -1,0 +1,65 @@
+name: JD FX scorecard browser smoke test
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [feature/quality-scoreboard]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright Chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Smoke test deployed scorecard preview
+        env:
+          DASHBOARD_URL: https://jd-fx-dashboard-staging-git-feature-quality-scoreboard-dkihiu.vercel.app
+        run: |
+          node --input-type=module <<'JS'
+          import { chromium } from 'playwright';
+
+          const browser = await chromium.launch({ headless: true });
+          const page = await browser.newPage();
+          const errors = [];
+          page.on('pageerror', error => errors.push(error.message));
+
+          try {
+            const response = await page.goto(process.env.DASHBOARD_URL, {
+              waitUntil: 'domcontentloaded',
+              timeout: 45000
+            });
+            if (!response) throw new Error('No HTTP response from dashboard preview');
+            if (response.status() >= 400) {
+              throw new Error('Dashboard preview returned HTTP ' + response.status());
+            }
+            await page.waitForTimeout(2500);
+            const body = await page.locator('body').innerText();
+            if (/deployment protection|authentication required|sign in to vercel/i.test(body)) {
+              throw new Error('Preview is protected; browser smoke test cannot inspect the app without credentials');
+            }
+            if (!/Quality Scorecard/i.test(body)) {
+              throw new Error('Quality Scorecard text was not visible in the rendered page');
+            }
+            if (!/Refresh checks/i.test(body)) {
+              throw new Error('Refresh checks control was not visible in the rendered page');
+            }
+            if (errors.length) throw new Error('Browser runtime errors: ' + errors.join(' | '));
+            console.log('PASS: preview HTTP ' + response.status() + '; Quality Scorecard and Refresh checks rendered; no page errors.');
+          } finally {
+            await browser.close();
+          }
+          JS
