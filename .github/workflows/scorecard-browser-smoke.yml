@@ -1,0 +1,98 @@
+name: JD FX scorecard browser smoke test
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [feature/quality-scoreboard]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright Chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Serve dashboard source
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory "$GITHUB_WORKSPACE" > /tmp/jd-fx-http.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8765/index.html -o /tmp/jd-fx-index.html && grep -q 'data-page="quality"' /tmp/jd-fx-index.html; then
+              echo "Dashboard source is being served and contains the Quality Scorecard navigation."
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/jd-fx-http.log
+          echo "Dashboard source did not become ready with the expected scorecard markup."
+          exit 1
+      - name: Test scorecard UI in a real browser
+        env:
+          DASHBOARD_URL: https://jd-fx-dashboard-staging-git-feature-quality-scoreboard-dkihiu.vercel.app
+        run: |
+          node --input-type=module <<'JS'
+          import { chromium } from 'playwright';
+          
+          const browser = await chromium.launch({ headless: true });
+          const page = await browser.newPage();
+          const errors = [];
+          page.on('pageerror', error => errors.push(error.message));
+
+          try {
+            const response = await page.goto('http://127.0.0.1:8765/index.html', { waitUntil: 'load' });
+            if (!response?.ok()) throw new Error(`Dashboard returned HTTP ${response?.status() ?? 'no response'}`);
+            // This smoke test covers the dashboard UI, not authentication. Reveal the app shell in the isolated test browser without creating or impersonating a user session.
+            await page.locator('#appShell').evaluate(el => { el.style.display = 'block'; document.querySelector('#authScreen').style.display = 'none'; });
+            const nav = page.locator('#appShell [data-page="quality"]');
+            if (await nav.count() !== 1) {
+              const diagnostic = await page.locator('body').innerText().catch(() => 'body unavailable');
+              throw new Error(`Quality Scorecard navigation item missing at ${page.url()}; title=${await page.title()}; body=${diagnostic.slice(0, 500)}`);
+            }
+            await nav.click();
+            const section = page.locator('#page-quality');
+            if (!(await section.evaluate(el => el.classList.contains('active')))) {
+              throw new Error('Quality Scorecard page did not become active after navigation');
+            }
+            if (!(await page.locator('#refreshQuality').isVisible())) {
+              throw new Error('Refresh checks control is not visible');
+            }
+            await page.locator('#appShell [data-page="algo"]').click();
+            if (await page.locator('#candidateResults').count() !== 1 || !(await page.locator('#candidateReload').isVisible())) {
+              throw new Error('Background Discovery Feed is missing from Opportunity Radar');
+            }
+            if (errors.length) throw new Error('Browser runtime errors: ' + errors.join(' | '));
+            console.log('PASS: local dashboard loaded; Quality Scorecard navigation works; Refresh checks is visible; no uncaught page errors.');
+          } finally {
+            await browser.close();
+          }
+          JS
+      - name: Probe deployed preview availability
+        run: |
+          python - <<'PY'
+          import urllib.request
+          import urllib.error
+          url = "https://jd-fx-dashboard-staging-git-feature-quality-scoreboard-dkihiu.vercel.app"
+          request = urllib.request.Request(url, headers={"User-Agent": "jd-fx-github-smoke/1.0"})
+          try:
+              with urllib.request.urlopen(request, timeout=20) as response:
+                  print(f"Preview responded with HTTP {response.status}.")
+          except urllib.error.HTTPError as error:
+              if error.code in (401, 403):
+                  print(f"BLOCKED: preview requires Vercel authentication (HTTP {error.code}); local browser smoke remains independently valid.")
+              else:
+                  raise SystemExit(f"Preview probe failed: HTTP {error.code}")
+          except Exception as error:
+              print(f"WARNING: preview could not be reached from this runner: {error}")
+          PY

@@ -23,7 +23,7 @@
   };
   const nav = [
     ['overview','Overview','◫'],['scanner','Live Charts','⌁'],['algo','Opportunity Radar','⌖'],
-    ['alerts','Opportunity Alerts','◷'],['backtest','Performance','▤'],['context','Market Context','▦'],
+    ['alerts','Opportunity Alerts','◷'],['backtest','Performance','▤'],['context','Market Context','▦'],['quality','Quality Scorecard','✓'],
     ['settings','Settings','⚙']
   ];
   const pages = [
@@ -54,7 +54,7 @@
     });
     pages.forEach(([id,title,sub])=>{
       if(id==='algo') addPage(id,title,sub,
-        '<div class="panel"><div class="live-toolbar"><label class="sub">Symbols <input id="algoSymbols" class="field" value="" placeholder="All 14 supported markets, or enter symbols" aria-label="Symbols"></label><label class="sub">Timeframes <input id="algoFrames" class="field" value="15m,1h,4h" aria-label="Timeframes"></label><button class="btn primary" id="algoRun">Run opportunity scan</button></div><p class="sub">One scan workspace for short-term and higher-timeframe setups. Scores are evidence rankings, not probabilities of profit. Only fresh provider candles are eligible.</p></div><div id="algoResults">'+empty('Run the scan to retrieve current multi-timeframe opportunities.')+'</div><div class="panel" style="margin-top:16px"><h3>Swing &amp; Position Opportunities</h3><div class="live-toolbar"><label class="sub">Symbols <input id="swingSymbols" class="field" value="" placeholder="All supported markets (or enter symbols)" aria-label="Swing scan symbols"></label><label class="sub">Holding horizon <select id="swingHorizon" class="field"><option value="multi_day">Multi-day · 2–5 trading days</option><option value="weekly">Weekly · 1–3 weeks</option></select></label><button class="btn primary" id="swingRun">Scan swing opportunities</button></div><p class="sub">Blank symbols scans the supported universe. Daily and weekly candle alignment is required for qualification. 2R, 3R and 4R are projections, not promises.</p><div id="swingResults">'+empty('Run the swing scan to rank multi-day and weekly candidates.')+'</div></div>');
+        '<div class="panel"><div class="live-toolbar"><label class="sub">Symbols <input id="algoSymbols" class="field" value="" placeholder="All 14 supported markets, or enter symbols" aria-label="Symbols"></label><label class="sub">Timeframes <input id="algoFrames" class="field" value="15m,1h,4h" aria-label="Timeframes"></label><button class="btn primary" id="algoRun">Run opportunity scan</button></div><p class="sub">One scan workspace for short-term and higher-timeframe setups. Scores are evidence rankings, not probabilities of profit. Only fresh provider candles are eligible.</p></div><div id="algoResults">'+empty('Run the scan to retrieve current multi-timeframe opportunities.')+'</div><div class="panel" style="margin-top:16px"><div class="panel-head"><div><h3>Background Discovery Feed</h3><div class="sub">Saved WATCH and DEVELOPING candidates from the independent scanner · not confirmed entries</div></div><button class="btn" id="candidateReload">Refresh candidates</button></div><div id="candidateResults">'+empty('Loading saved background candidates…')+'</div></div><div class="panel" style="margin-top:16px"><h3>Swing &amp; Position Opportunities</h3><div class="live-toolbar"><label class="sub">Symbols <input id="swingSymbols" class="field" value="" placeholder="All supported markets (or enter symbols)" aria-label="Swing scan symbols"></label><label class="sub">Holding horizon <select id="swingHorizon" class="field"><option value="multi_day">Multi-day · 2–5 trading days</option><option value="weekly">Weekly · 1–3 weeks</option></select></label><button class="btn primary" id="swingRun">Scan swing opportunities</button></div><p class="sub">Blank symbols scans the supported universe. Daily and weekly candle alignment is required for qualification. 2R, 3R and 4R are projections, not promises.</p><div id="swingResults">'+empty('Run the swing scan to rank multi-day and weekly candidates.')+'</div></div>');
       if(id==='backtest') addPage(id,title,sub,
         '<div class="notice">No file uploads are required. Historical signal performance and simulated paper-trade results are reported separately. Qualified Opportunity Radar candidates are recorded as 1-unit simulations; no broker orders are submitted.</div><div class="panel"><div class="panel-head"><div><h3>Paper trading ledger</h3><div class="sub" id="paperQuoteStatus">Persistent server ledger · refreshing quotes for open positions</div></div><button class="btn" id="paperReload">Refresh paper trades</button></div><div id="paperTrades">'+empty('Open the Performance page to load the persistent paper-trading ledger.')+'</div></div><div class="metrics"><div class="metric"><div class="label">Resolved signals</div><div class="value" id="perfResolved">—</div></div><div class="metric"><div class="label">Historical signal win rate</div><div class="value" id="perfWin">—</div></div><div class="metric"><div class="label">Signal expectancy (R)</div><div class="value" id="perfExpectancy">—</div></div><div class="metric"><div class="label">Signal losses</div><div class="value" id="perfLosses">—</div></div></div><div class="panel"><div class="panel-head"><div><h3>Performance report</h3><div class="sub">Fetched from /algo/performance</div></div><button class="btn" id="perfReload">Refresh report</button></div><pre class="jd-json" id="perfRaw">'+esc('No report loaded.')+'</pre></div>');
       if(id==='context') addPage(id,title,sub,
@@ -89,10 +89,11 @@
     }
     const sideNote=sidebar.querySelector('.side-note');
     if(sideNote) sideNote.innerHTML='<b style="color:var(--gold)">Research mode</b><br>Manual decision support only. No broker execution or automated orders.';
-    $('algoRun').onclick=scanAlgo; $('swingRun').onclick=scanSwing;
+    $('algoRun').onclick=scanAlgo; $('swingRun').onclick=scanSwing; $('candidateReload').onclick=loadBackgroundCandidates;
     $('perfReload').onclick=loadPerformance; $('paperReload').onclick=loadPaperTrades; $('newsReload').onclick=loadNews; $('calendarReload').onclick=loadCalendar;
+    setInterval(()=>{if(document.visibilityState==='visible'&&document.getElementById('page-algo')?.classList.contains('active'))loadBackgroundCandidates();},300000);
   }
-  function switchPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id==='page-'+id));document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.page===id));}
+  function switchPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id==='page-'+id));document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.page===id));if(id==='algo')loadBackgroundCandidates();}
   function empty(s){return '<div class="live-empty">'+esc(s)+'</div>';}
   function showError(id,e){const el=$(id);if(el)el.innerHTML=empty('Could not load data: '+(e.message||e));}
   async function autoRecordQualifiedPaperTrades(rows){
@@ -225,6 +226,22 @@
     await Promise.all([loadMarketPressure(),loadLiquidityHeatmap()]);
     button.disabled=false;
     button.textContent='↻ Refresh MPI + liquidity';
+  }
+  async function loadBackgroundCandidates(){
+    const el=$('candidateResults');
+    if(!el)return;
+    el.innerHTML=empty('Loading saved background candidates…');
+    try{
+      const data=await call('/opportunities/candidates?limit=30');
+      const rows=data.candidates||[];
+      if(!rows.length){el.innerHTML=empty('No saved background candidates yet. WATCH and DEVELOPING setups will appear here separately from confirmed entries.');return;}
+      el.innerHTML=rows.map(item=>{
+        const report=item.report||{},discovery=report.discovery||{},plan=report.entry_plan||{},stats=report.historical_setup_statistics||{};
+        const evidence=(item.evidence||discovery.evidence||[]).map(v=>String(v).replaceAll('_',' ')).join(' · ');
+        const entry=plan.reference_entry_after_signal_close??plan.reference_entry;
+        return '<article class="live-card" style="margin:10px 0"><div class="live-card-top"><strong>'+esc(item.symbol)+' · '+esc(item.timeframe)+'</strong><span class="signal '+(item.side==='BUY'?'buy':'sell')+'">'+esc(item.side+' · '+item.stage)+'</span></div><p class="sub">'+esc(discovery.reason||'Early directional evidence; entry is not confirmed.')+'</p>'+(evidence?'<p class="sub">Evidence: '+esc(evidence)+'</p>':'')+'<div class="live-meta"><span>Reference entry</span><b>'+fmt(entry,5)+'</b></div><div class="live-meta"><span>Stop loss</span><b>'+fmt(plan.stop_loss,5)+'</b></div><div class="live-meta"><span>TP1 reference</span><b>'+fmt(plan.take_profit_1,5)+'</b></div><div class="live-meta"><span>Historical resolved samples</span><b>'+fmt(stats.resolved_samples,0)+'</b></div><p class="sub">Signal candle: '+esc(item.signal_candle_utc||'—')+' · Research candidate only; wait for separate entry confirmation.</p></article>';
+      }).join('');
+    }catch(e){el.innerHTML=empty('Background candidate feed unavailable: '+(e.message||e));}
   }
   async function scanAlgo(){
     const el=$('algoResults'), btn=$('algoRun');
