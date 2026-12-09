@@ -25,12 +25,14 @@ jobs:
         run: |
           npm install --no-save playwright
           npx playwright install --with-deps chromium
-      - name: Smoke test deployed scorecard preview
+      - name: Test scorecard UI in a real browser
         env:
           DASHBOARD_URL: https://jd-fx-dashboard-staging-git-feature-quality-scoreboard-dkihiu.vercel.app
         run: |
           node --input-type=module <<'JS'
           import { chromium } from 'playwright';
+          import { pathToFileURL } from 'node:url';
+          import { resolve } from 'node:path';
 
           const browser = await chromium.launch({ headless: true });
           const page = await browser.newPage();
@@ -38,28 +40,32 @@ jobs:
           page.on('pageerror', error => errors.push(error.message));
 
           try {
-            const response = await page.goto(process.env.DASHBOARD_URL, {
-              waitUntil: 'domcontentloaded',
-              timeout: 45000
-            });
-            if (!response) throw new Error('No HTTP response from dashboard preview');
-            if (response.status() >= 400) {
-              throw new Error('Dashboard preview returned HTTP ' + response.status());
+            await page.goto(pathToFileURL(resolve('index.html')).href, { waitUntil: 'load' });
+            const nav = page.locator('.nav[data-page="quality"]');
+            if (await nav.count() !== 1) throw new Error('Quality Scorecard navigation item missing');
+            await nav.click();
+            const section = page.locator('#page-quality');
+            if (!(await section.evaluate(el => el.classList.contains('active')))) {
+              throw new Error('Quality Scorecard page did not become active after navigation');
             }
-            await page.waitForTimeout(2500);
-            const body = await page.locator('body').innerText();
-            if (/deployment protection|authentication required|sign in to vercel/i.test(body)) {
-              throw new Error('Preview is protected; browser smoke test cannot inspect the app without credentials');
-            }
-            if (!/Quality Scorecard/i.test(body)) {
-              throw new Error('Quality Scorecard text was not visible in the rendered page');
-            }
-            if (!/Refresh checks/i.test(body)) {
-              throw new Error('Refresh checks control was not visible in the rendered page');
+            if (!(await page.locator('#refreshQuality').isVisible())) {
+              throw new Error('Refresh checks control is not visible');
             }
             if (errors.length) throw new Error('Browser runtime errors: ' + errors.join(' | '));
-            console.log('PASS: preview HTTP ' + response.status() + '; Quality Scorecard and Refresh checks rendered; no page errors.');
+            console.log('PASS: local dashboard loaded; Quality Scorecard navigation works; Refresh checks is visible; no uncaught page errors.');
           } finally {
             await browser.close();
           }
           JS
+      - name: Probe deployed preview availability
+        run: |
+          python - <<'PY'
+          import urllib.request
+          url = "https://jd-fx-dashboard-staging-git-feature-quality-scoreboard-dkihiu.vercel.app"
+          request = urllib.request.Request(url, headers={"User-Agent": "jd-fx-github-smoke/1.0"})
+          try:
+              with urllib.request.urlopen(request, timeout=20) as response:
+                  print(f"Preview responded with HTTP {response.status}.")
+          except Exception as error:
+              raise SystemExit(f"Preview probe failed: {error}")
+          PY
