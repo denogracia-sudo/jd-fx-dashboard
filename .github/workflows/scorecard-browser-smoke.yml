@@ -26,7 +26,18 @@ jobs:
           npm install --no-save playwright
           npx playwright install --with-deps chromium
       - name: Serve dashboard source
-        run: python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/jd-fx-http.log 2>&1 &
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory "$GITHUB_WORKSPACE" > /tmp/jd-fx-http.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8765/index.html -o /tmp/jd-fx-index.html && grep -q 'data-page="quality"' /tmp/jd-fx-index.html; then
+              echo "Dashboard source is being served and contains the Quality Scorecard navigation."
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/jd-fx-http.log
+          echo "Dashboard source did not become ready with the expected scorecard markup."
+          exit 1
       - name: Test scorecard UI in a real browser
         env:
           DASHBOARD_URL: https://jd-fx-dashboard-staging-git-feature-quality-scoreboard-dkihiu.vercel.app
@@ -40,9 +51,13 @@ jobs:
           page.on('pageerror', error => errors.push(error.message));
 
           try {
-            await page.goto('http://127.0.0.1:8765/index.html', { waitUntil: 'load' });
-            const nav = page.locator('.nav[data-page="quality"]');
-            if (await nav.count() !== 1) throw new Error('Quality Scorecard navigation item missing');
+            const response = await page.goto('http://127.0.0.1:8765/index.html', { waitUntil: 'load' });
+            if (!response?.ok()) throw new Error(`Dashboard returned HTTP ${response?.status() ?? 'no response'}`);
+            const nav = page.locator('[data-page="quality"]');
+            if (await nav.count() !== 1) {
+              const diagnostic = await page.locator('body').innerText().catch(() => 'body unavailable');
+              throw new Error(`Quality Scorecard navigation item missing at ${page.url()}; title=${await page.title()}; body=${diagnostic.slice(0, 500)}`);
+            }
             await nav.click();
             const section = page.locator('#page-quality');
             if (!(await section.evaluate(el => el.classList.contains('active')))) {
