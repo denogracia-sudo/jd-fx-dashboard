@@ -91,6 +91,7 @@
     if(sideNote) sideNote.innerHTML='<b style="color:var(--gold)">Research mode</b><br>Manual decision support only. No broker execution or automated orders.';
     $('algoRun').onclick=scanAlgo; $('swingRun').onclick=scanSwing; $('candidateReload').onclick=loadBackgroundCandidates;
     $('perfReload').onclick=loadPerformance; $('paperReload').onclick=loadPaperTrades; $('newsReload').onclick=loadNews; $('calendarReload').onclick=loadCalendar;
+    setInterval(()=>{if(document.visibilityState==='visible'&&document.getElementById('page-algo')?.classList.contains('active'))loadBackgroundCandidates();},300000);
   }
   function switchPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id==='page-'+id));document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.page===id));if(id==='algo')loadBackgroundCandidates();}
   function empty(s){return '<div class="live-empty">'+esc(s)+'</div>';}
