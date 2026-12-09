@@ -68,6 +68,7 @@ jobs:
             if (!(await page.locator('#refreshQuality').isVisible())) {
               throw new Error('Refresh checks control is not visible');
             }
+            await page.locator('#appShell [data-page="algo"]').click();
             if (await page.locator('#candidateResults').count() !== 1 || !(await page.locator('#candidateReload').isVisible())) {
               throw new Error('Background Discovery Feed is missing from Opportunity Radar');
             }
