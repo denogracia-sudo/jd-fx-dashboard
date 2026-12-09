@@ -68,6 +68,9 @@ jobs:
             if (!(await page.locator('#refreshQuality').isVisible())) {
               throw new Error('Refresh checks control is not visible');
             }
+            if (await page.locator('#candidateResults').count() !== 1 || !(await page.locator('#candidateReload').isVisible())) {
+              throw new Error('Background Discovery Feed is missing from Opportunity Radar');
+            }
             if (errors.length) throw new Error('Browser runtime errors: ' + errors.join(' | '));
             console.log('PASS: local dashboard loaded; Quality Scorecard navigation works; Refresh checks is visible; no uncaught page errors.');
           } finally {
