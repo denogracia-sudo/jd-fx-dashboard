@@ -76,6 +76,7 @@ jobs:
         run: |
           python - <<'PY'
           import urllib.request
+          import urllib.error
           url = "https://jd-fx-dashboard-staging-git-feature-quality-scoreboard-dkihiu.vercel.app"
           request = urllib.request.Request(url, headers={"User-Agent": "jd-fx-github-smoke/1.0"})
           try:
