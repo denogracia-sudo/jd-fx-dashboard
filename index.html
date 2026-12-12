@@ -111,7 +111,19 @@
 <div class="session-tile"><div class="session-title">GOLD SESSION</div><div id="goldSessionState" class="session-state">Checking session…</div><div id="goldSessionTimer" class="session-timer">—</div><div id="goldSessionNote" class="session-note">Gold futures session · New York time</div></div>
 <div class="session-tile"><div class="session-title">CRYPTO SESSION</div><div class="session-state session-open">OPEN 24/7</div><div class="session-timer">Always trading</div><div class="session-note">BTC/USD market availability</div></div>
 </div>
+<div id="weekendMarketClosedTab" class="weekend-market-closed" role="status" aria-live="polite" hidden>
+  <div class="weekend-closed-heading"><span class="weekend-closed-indicator"></span><strong>MARKET IS CLOSED</strong><span class="weekend-closed-tag">WEEKEND SESSION</span></div>
+  <div class="weekend-closed-copy">Forex, gold and US cash indices are outside their regular weekend trading sessions. JD FX will resume fresh-candle analysis when each market reopens.</div>
+  <div class="weekend-closed-meta"><span id="weekendClosedCountdown">Checking next session…</span><span>Crypto remains open 24/7</span></div>
+</div>
 <style>
+.weekend-market-closed{margin-top:12px;padding:13px 15px;border:1px solid #a85e32;border-left:4px solid #ff9b50;border-radius:11px;background:linear-gradient(110deg,rgba(119,59,27,.30),rgba(11,23,48,.94));color:#f7e6d8}
+.weekend-market-closed[hidden]{display:none}
+.weekend-closed-heading{display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:12px;letter-spacing:.08em}
+.weekend-closed-indicator{width:9px;height:9px;border-radius:50%;background:#ff9b50;box-shadow:0 0 0 4px rgba(255,155,80,.14)}
+.weekend-closed-tag{font-size:9px;padding:3px 7px;border:1px solid rgba(255,155,80,.45);border-radius:99px;color:#ffbd91}
+.weekend-closed-copy{font-size:12px;line-height:1.5;margin-top:7px;color:#e7cbb8}
+.weekend-closed-meta{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:11px;font-weight:700;color:#ffbd91}
 .market-session-panel .session-tile{background:#202b24;border:1px solid var(--line);border-radius:10px;padding:11px;min-width:0}
 .session-title{font-size:10px;letter-spacing:.09em;color:var(--muted);font-weight:700}
 .session-state{font-size:12px;font-weight:800;margin-top:7px;color:#ffad55}
@@ -162,7 +174,18 @@ for(const [kind,open,stateId,timerId,noteId] of [['fx',fxOpen,'fxSessionState','
 const state=$(stateId),timer=$(timerId),note=$(noteId);if(!state||!timer||!note)continue;
 if(open){state.textContent='MARKET OPEN';state.classList.add('session-open');timer.textContent='Live session';note.textContent='New York time · waiting for fresh provider candles';}
 else{state.textContent='MARKET CLOSED';state.classList.remove('session-open');const next=nextNyOpen(kind,now);timer.textContent=next?'OPENS IN '+fmtCountdown(next-now):'—';note.textContent=kind==='fx'?'Reopens Sunday 5:00 PM New York time':'Reopens at the next gold session · New York time';}
-}}
+}
+const weekendTab=$('weekendMarketClosedTab');
+if(weekendTab){
+  const ny=nyParts(now),day={Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6}[ny.weekday];
+  const weekend=day===0||day===6;
+  weekendTab.hidden=!weekend;
+  if(weekend){
+    const nextFx=nextNyOpen('fx',now),countdown=nextFx?fmtCountdown(nextFx-now):'';
+    $('weekendClosedCountdown').textContent=countdown?'Forex reopens in '+countdown+' · Sunday 5:00 PM New York time':'Next forex session opening time unavailable';
+  }
+}
+}
 function isMarketClosedForSymbol(symbol,now=new Date()){const p=nyParts(now),dow={Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6}[p.weekday],h=+p.hour,m=+p.minute;if(symbol==='BTCUSD')return false;if(['SPX500','NDX100','DJI'].includes(symbol))return dow>=5||h<9||(h===9&&m<30)||h>=16;if(symbol==='XAUUSD')return dow===6||(dow===0&&h<18)||(dow===5&&h>=17)||(dow>=1&&dow<=4&&h===17);return dow===6||(dow===0&&h<17)||(dow===5&&h>=17);}
 function marketClosedCard(item){const gold=item.symbol==='XAU/USD'||item.instrument_id==='XAUUSD',cashIndex=['SPX500','NDX100','DJI'].includes(item.instrument_id),kind=gold?'gold':cashIndex?'index':'fx',next=nextNyOpen(kind,new Date()),timer=next?fmtCountdown(next-new Date()):'';return '<div class="live-card"><div class="live-card-top"><strong>'+escapeHtml(item.symbol)+'</strong><span class="signal watch">MARKET CLOSED</span></div><div class="live-price">Opens in '+timer+'</div><p class="sub">'+(gold?'Gold market session':cashIndex?'US cash-index session':'Forex market session')+' is closed. Countdown uses New York time. JD FX will resume fresh-candle analysis when the market reopens.</p></div>'}
 
