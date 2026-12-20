@@ -264,7 +264,10 @@ else{state.textContent='MARKET CLOSED';state.classList.remove('session-open');co
 const weekendTab=$('weekendMarketClosedTab');
 if(weekendTab){
   const ny=nyParts(now),day={Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6}[ny.weekday];
-  const weekend=day===0||day===6;
+  const hour=+ny.hour,minute=+ny.minute;
+  // Forex trades continuously from Sunday 5:00 PM through Friday 5:00 PM New York time.
+  // Include Friday after close, all Saturday, and Sunday strictly before the reopen.
+  const weekend=day===6||(day===5&&hour>=17)||(day===0&&(hour<17||(hour===17&&minute<0)));
   weekendTab.hidden=!weekend;
   if(weekend){
     const nextFx=nextNyOpen('fx',now),countdown=nextFx?fmtCountdown(nextFx-now):'';
